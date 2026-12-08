@@ -20,6 +20,8 @@ const shapes = ['circle', 'square', 'triangle', 'diamond'];
 const body = "'Avenir Next','Helvetica Neue',Arial,sans-serif";
 const display = "'Avenir Next Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif";
 const itemSize = { name: 24, note: 19, marker: 30, height: 52 };
+// An item with an "image" shows that picture on a small white tile in place of the marker.
+const picture = { size: 104, gap: 14 };
 const gap = { x: 24, y: 10 };
 const corners = {
   topLeft: { left: plot.left, right: plot.centerX - 16, top: plot.top + 44, bottom: plot.centerY - 56, label: 'top-left' },
@@ -155,7 +157,8 @@ export function validateSpec(spec) {
       if (!agents.includes(agent)) throw new Error(`${where} names the ${word} "${agent}". Use one of: ${agents.join(', ')}.`);
       if (![item.x, item.y].every((value) => Number.isFinite(value) && value >= 0 && value <= 100)) throw new Error(`${where} needs x and y from 0 to 100.`);
       if (item.x === 50 || item.y === 50) throw new Error(`${where} sits on an axis. Move x or y off 50 so it lands in a corner.`);
-      return { name, note, agent, x: item.x, y: item.y };
+      if (item.image !== undefined && !text(item.image)) throw new Error(`${where} has an empty "image". Give the path of a picture, or remove the line.`);
+      return { name, note, agent, x: item.x, y: item.y, ...(item.image === undefined ? {} : { image: text(item.image) }) };
     }),
   };
 }
@@ -167,8 +170,9 @@ export function layoutItems(spec) {
   for (const item of spec.items) {
     const cornerName = `${item.y > 50 ? 'top' : 'bottom'}${item.x > 50 ? 'Right' : 'Left'}`;
     const corner = corners[cornerName];
-    const w = Math.ceil(itemSize.marker + Math.max(textWidth(item.name, itemSize.name, true), textWidth(item.note, itemSize.note)));
-    const h = itemSize.height;
+    const lead = item.image ? picture.size + picture.gap : itemSize.marker;
+    const w = Math.ceil(lead + Math.max(textWidth(item.name, itemSize.name, true), textWidth(item.note, itemSize.note)));
+    const h = item.image ? picture.size : itemSize.height;
     const wantX = plot.left + item.x / 100 * (plot.right - plot.left) - w / 2;
     const wantY = plot.bottom - item.y / 100 * (plot.bottom - plot.top) - h / 2;
     let best = null;
@@ -195,7 +199,17 @@ function marker(colors, agentIndex, cx, cy, radius = 10) {
   return `<path d="M${cx} ${cy - radius - 2}L${cx + radius + 2} ${cy}L${cx} ${cy + radius + 2}L${cx - radius - 2} ${cy}Z" ${ring}/>`;
 }
 
-export function renderChart(input) {
+// The picture of an item on a white tile, framed in its group's colour, with the group's shape on the corner.
+function tile(colors, agentIndex, item, href) {
+  const { size } = picture;
+  return `<rect x="${item.x + 2}" y="${item.y + 2}" width="${size - 4}" height="${size - 4}" rx="12" fill="#FFFFFF" stroke="${colors.groups[agentIndex]}" stroke-width="4"/>`
+    + `<image href="${escape(href)}" x="${item.x + 7}" y="${item.y + 7}" width="${size - 14}" height="${size - 14}" preserveAspectRatio="xMidYMid meet"/>`
+    + marker(colors, agentIndex, item.x + 9, item.y + size - 9);
+}
+
+// image(path) turns the "image" of an item into the address the SVG loads. The command line passes one
+// that finds the file next to the chart file.
+export function renderChart(input, { image = (path) => path } = {}) {
   const spec = validateSpec(input);
   const items = layoutItems(spec);
   const { background, ink, quiet, corner: sticker, cornerInk, cornerQuiet } = spec.colors;
@@ -226,9 +240,14 @@ export function renderChart(input) {
     label(spec.axes.top, centerX, top - 16, 'middle'), label(spec.axes.bottom, centerX, bottom + 42, 'middle'),
     label(spec.corners.topLeft, left, top + 26, 'start', 22, 500, quiet), label(spec.corners.topRight, right, top + 26, 'end', 22, 500, quiet),
     label(spec.corners.bottomLeft, left, bottom - 20, 'start', 22, 500, quiet), label(spec.corners.bottomRight, right - 22, bottom - 22, 'end', 34, 800, cornerInk),
-    ...items.map((item) => `<g class="item">${marker(spec.colors, spec.agents.indexOf(item.agent), item.x + 11, item.y + 15)}`
-      + label(item.name, item.x + itemSize.marker, item.y + 23, 'start', itemSize.name, 600, item.corner === 'bottomRight' ? cornerInk : ink)
-      + (item.note ? label(item.note, item.x + itemSize.marker, item.y + 47, 'start', itemSize.note, 400, item.corner === 'bottomRight' ? cornerQuiet : quiet) : '') + '</g>'),
+    ...items.map((item) => {
+      const group = spec.agents.indexOf(item.agent);
+      const textX = item.x + (item.image ? picture.size + picture.gap : itemSize.marker);
+      const textY = item.y + (item.image ? (picture.size - itemSize.height) / 2 + (item.note ? 0 : 12) : 0);
+      return `<g class="item">${item.image ? tile(spec.colors, group, item, image(item.image)) : marker(spec.colors, group, item.x + 11, item.y + 15)}`
+        + label(item.name, textX, textY + 23, 'start', itemSize.name, 600, item.corner === 'bottomRight' ? cornerInk : ink)
+        + (item.note ? label(item.note, textX, textY + 47, 'start', itemSize.note, 400, item.corner === 'bottomRight' ? cornerQuiet : quiet) : '') + '</g>';
+    }),
     label([spec.sample ? 'Sample data, not real results.' : '', spec.method].filter(Boolean).join(' '), left, 1345, 'start', 22, 400, quiet),
     spec.handle ? label(spec.handle, right, 1345, 'end', 26, 700) : '',
     '</svg>',

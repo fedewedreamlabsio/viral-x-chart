@@ -42,6 +42,7 @@ You cannot know these. Ask, do not guess.
 - Use 8 to 40 items. The two examples use 12 and 26.
 - Items listed first get the spot nearest to their `x` and `y`. List the ones whose position matters most first.
 - `agents` is a list of 2 to 4 names for the legend, and every item names one of them in `agent`. When the chart is not about AI agents, remove `agents` and write `groups` in its place, with `group` on every item. Use `legend` to change the legend title ("Price").
+- An item can carry `image`, the path of a picture, written from the folder of the chart file. The chart then shows the picture on a white tile in place of the dot. A picture takes the room of two plain labels: with pictures, stay near 20 items and keep notes to about 25 characters.
 
 Length limits, in characters: `blank` 32, axis and corner labels 30, item `name` 34, item `note` 40, group names 14, `legend` 20, `method` 110.
 

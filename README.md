@@ -81,10 +81,20 @@ My handle is @you. Ask me for anything you cannot know, and show me the PNG when
 | `method` | One line at the bottom that says where the items come from. Up to 110 characters. |
 | `handle` | Your name, bottom right. Leave it empty to hide it. |
 | `colors` | The colours of the chart. Leave it out for black on white with a yellow corner. See [Your colours](#your-colours). |
-| `items` | 8 to 40 things. Each has a `name`, an optional `note`, an `agent`, and `x` and `y` from 0 to 100. |
+| `items` | 8 to 40 things. Each has a `name`, an optional `note`, an `agent`, and `x` and `y` from 0 to 100. Add `image` to show a picture in place of the dot. |
 | `sample` | `true` prints "Sample data" across the chart and in the method line. Set it to `false` once the items are your own. |
 
 `x` runs from the left end of the axis (0) to the right end (100). `y` runs from the bottom (0) to the top (100). Each label lands as near to its `x` and `y` as it can without touching another label or leaving its corner. Items listed first choose first, so put the ones whose position matters most at the top.
+
+## Pictures on the chart
+
+Give an item an `image` and the chart shows that picture on a small white tile, framed in the colour of its group:
+
+```json
+{ "name": "Claude Code", "note": "11 apps, 4 users", "agent": "Part 1", "x": 90, "y": 12, "image": "faces/claude-code.png" }
+```
+
+Write the path from the folder of the chart file. Square pictures on a white background work best. A picture takes the room of two plain labels, so a chart with pictures holds about 20 items, and notes of up to 25 characters keep two columns in a corner.
 
 ## Your colours
 

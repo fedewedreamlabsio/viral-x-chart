@@ -143,3 +143,18 @@ test('finds a Chrome-family browser on macOS, Linux and Windows, and lets CHROME
   assert.equal(findChrome({ PATH: '/usr/bin' }, 'linux', () => false), null);
   assert.equal(findChrome({ CHROME_PATH: '/missing' }, 'darwin', () => false), null);
 });
+
+test('shows a picture on an item that has an image, and keeps the pictures apart', () => {
+  const items = Array.from({ length: 12 }, (_, index) => item(index, index % 3 ? {} : { image: `faces/face ${index}.png` }));
+  const withPictures = validateSpec(spec({ items }));
+  const placed = layoutItems(withPictures);
+  for (const [index, box] of placed.entries()) {
+    assert.equal(box.h, box.image ? 104 : 52);
+    for (const other of placed.slice(index + 1)) assert.equal(overlaps(box, other), false);
+  }
+  const svg = renderChart(spec({ items }), { image: (path) => `../${encodeURI(path)}` });
+  assert.equal(svg.match(/<image /g).length, 4);
+  assert.match(svg, /<image href="\.\.\/faces\/face%200\.png"/);
+  assert.doesNotMatch(renderChart(spec()), /<image /);
+  assert.throws(() => renderChart(spec({ items: [item(0, { image: ' ' }), ...items.slice(1)] })), /Item 1 \("Gift 0"\) has an empty "image"/);
+});

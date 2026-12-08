@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { chartSize, chartSlug, newSpec, renderChart } from './chart.js';
 import { savePng } from './png.js';
 
@@ -32,7 +32,14 @@ async function main() {
       const svgPath = join(out, `${name}.svg`);
       const pngPath = join(out, `${name}.png`);
       mkdirSync(out, { recursive: true });
-      writeFileSync(svgPath, renderChart(spec));
+      // An item's "image" is a path next to the chart file. The SVG sits in out/, so it loads the picture from there.
+      const image = (path) => {
+        if (/^(data:|https?:)/.test(path)) return path;
+        const found = resolve(dirname(file), path);
+        if (!existsSync(found)) throw new Error(`The picture ${path} was not found. Write the path from the folder of the chart file.`);
+        return relative(out, found).split(sep).map(encodeURIComponent).join('/');
+      };
+      writeFileSync(svgPath, renderChart(spec, { image }));
       const png = await savePng(svgPath, pngPath, chartSize.width, chartSize.height);
       console.log(`${file}: ${png ? pngPath : `${svgPath} (no Chrome found, so no PNG. Set CHROME_PATH to a Chrome, Chromium or Edge binary)`}`
         + (spec.sample === true ? '. Marked as sample data: set "sample" to false once the items are your own.' : ''));

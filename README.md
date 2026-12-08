@@ -38,7 +38,19 @@ npm run chart -- render
 
 `new` writes `charts/your-dad-for-xmas.json` with eight example items. `render` draws it to `charts/out/your-dad-for-xmas.svg` and `.png`. Open the PNG, then edit the JSON and render again.
 
-A fresh chart carries a large "Sample data" mark. Set `"sample": false` when the items are real.
+A fresh chart carries a large "Sample data" mark. Set `"sample": false` once the items are your own, and say in `method` where they come from.
+
+## Point your agent at it
+
+Paste this into Claude Code, Codex, Cursor or any agent that can run commands:
+
+```text
+Clone https://github.com/fedewedreamlabsio/corner-chart and read AGENTS.md in it.
+Then make me a corner chart: "What AI buys your boss under $50".
+My handle is @you. Ask me for anything you cannot know, and show me the PNG when it is done.
+```
+
+[`AGENTS.md`](AGENTS.md) tells the agent the whole loop: start a chart file, fill it in, draw it, read the one-line message when something is off, and look at the picture before it says it is done.
 
 ## The chart file
 
@@ -52,6 +64,7 @@ A fresh chart carries a large "Sample data" mark. Set `"sample": false` when the
   "agents": ["ChatGPT", "Grok", "Claude", "Gemini"],
   "method": "Asked 4 shopping agents for one gift each, 10 runs per agent.",
   "handle": "@you",
+  "colors": { "background": "#FFFFFF", "corner": "#FFDD00", "groups": ["#0072B2", "#D55E00", "#009E73", "#CC79A7"] },
   "items": [
     { "name": "A vacuum cleaner", "note": "best-in-class suction", "agent": "Grok", "x": 88, "y": 12 }
   ]
@@ -63,14 +76,39 @@ A fresh chart carries a large "Sample data" mark. Set `"sample": false` when the
 | `shell` | The first line of the headline. Keep it the same across your charts. |
 | `blank` | The second line. This is what changes. Up to 32 characters. |
 | `axes` | The four ends of the two axes. Up to 30 characters each. |
-| `corners` | A name for each corner. The bottom right one is printed large on yellow. |
+| `corners` | A name for each corner. The bottom right one is printed large on the coloured corner. |
 | `agents` | Two to four names for the legend. Each gets its own colour and its own shape. |
 | `method` | One line at the bottom that says where the items come from. Up to 110 characters. |
 | `handle` | Your name, bottom right. Leave it empty to hide it. |
+| `colors` | The colours of the chart. Leave it out for black on white with a yellow corner. See [Your colours](#your-colours). |
 | `items` | 8 to 40 things. Each has a `name`, an optional `note`, an `agent`, and `x` and `y` from 0 to 100. |
-| `sample` | `true` prints "Sample data" across the chart and in the method line. |
+| `sample` | `true` prints "Sample data" across the chart and in the method line. Set it to `false` once the items are your own. |
 
 `x` runs from the left end of the axis (0) to the right end (100). `y` runs from the bottom (0) to the top (100). Each label lands as near to its `x` and `y` as it can without touching another label or leaving its corner. Items listed first choose first, so put the ones whose position matters most at the top.
+
+## Your colours
+
+Everything you see has a setting in the chart file. The words are `shell`, `blank`, `axes`, `corners`, `legend` and `method`. Your name is `handle`. The colours are `colors`:
+
+| Key | What it colours |
+|---|---|
+| `background` | The page. |
+| `ink` | The headline, the axes and the item names. Black, or white on a dark background. |
+| `quiet` | The small text: notes, corner names, the method line. Grey, or white on a dark background. |
+| `corner` | The bottom-right box. |
+| `groups` | The legend, one colour per group, in the order you list the groups. |
+
+Write each one as hex (`#FF8C00`, not `orange`). Leave one out and it keeps its default.
+
+A fresh chart file lists `background`, `corner` and `groups`. It leaves out `ink` and `quiet` on purpose: text colours you do not set follow the background, so changing one value gives you a dark chart.
+
+```json
+{ "colors": { "background": "#000000", "corner": "#FFDD00" } }
+```
+
+![Where to eat on a first date, on black](examples/out/a-first-date-dark.png)
+
+Text inside the corner turns black or white on its own, so it stays readable on any corner colour. A text colour you set that cannot be read on your background is refused, with a message that says which one to change. If your corner colour is close to one of the group colours, change that group colour too, so its marker does not vanish in the corner.
 
 ## Not about AI?
 
@@ -87,7 +125,7 @@ Use `groups` in place of `agents`, `group` in place of `agent`, and name the leg
 
 ![Where to eat on a first date](examples/out/a-first-date.png)
 
-Both example files are in [`examples/`](examples). The picks and scores in them are made up for the joke, and the charts say so in their bottom line.
+The example files are in [`examples/`](examples). The picks and scores in them are made up for the joke, and the charts say so in their bottom line.
 
 ## What it will not let you do
 
@@ -97,7 +135,8 @@ Each rule comes with a message that says what to change.
 - **An item on an axis.** `x` or `y` of exactly 50 belongs to no corner, and the corner is the joke.
 - **Long text.** Names stop at 34 characters and notes at 40, because the chart is read on a phone.
 - **A crowded corner.** If the labels no longer fit, you are told which corner to thin out.
-- **Colour on its own.** Every group has a shape as well as a colour from a colour-blind-safe set, so the chart still works in grey.
+- **Colour on its own.** Every group has a shape as well as a colour, so the chart still works in grey. The default colours are a colour-blind-safe set.
+- **Text you cannot read.** An `ink` or `quiet` colour too close to the background is refused.
 
 The same file always gives the same SVG, on any machine.
 
@@ -119,7 +158,7 @@ import { renderChart } from './src/chart.js';
 const svg = renderChart(chartFile); // throws with a plain message when the file needs fixing
 ```
 
-`validateSpec`, `layoutItems`, `newSpec` and `chartSlug` are exported too.
+`validateSpec`, `layoutItems`, `newSpec`, `chartSlug` and `defaultColors` are exported too.
 
 ## Tests
 

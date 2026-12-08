@@ -9,13 +9,16 @@ export const plot = { left: 80, right: 1520, top: 320, bottom: 1240, centerX: 80
 
 const shell = 'What AI buys';
 const limits = { blank: 32, label: 30, name: 34, note: 40, method: 110, legend: 20, group: 14, minItems: 8, maxItems: 40 };
-const ink = '#000000';
-const quiet = '#4D5156';
-const sticker = '#FFDD00';
+// The colours a chart starts with. A chart file can change any of them under "colors".
+// The group colours are a colorblind-safe set (Okabe-Ito). Each group also gets its own shape,
+// so color never works alone.
+export const defaultColors = {
+  background: '#FFFFFF', ink: '#000000', quiet: '#4D5156', corner: '#FFDD00',
+  groups: ['#0072B2', '#D55E00', '#009E73', '#CC79A7'],
+};
+const shapes = ['circle', 'square', 'triangle', 'diamond'];
 const body = "'Avenir Next','Helvetica Neue',Arial,sans-serif";
 const display = "'Avenir Next Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif";
-// Colorblind-safe set (Okabe-Ito). Each group also gets its own shape, so color never works alone.
-const markers = [['#0072B2', 'circle'], ['#D55E00', 'square'], ['#009E73', 'triangle'], ['#CC79A7', 'diamond']];
 const itemSize = { name: 24, note: 19, marker: 30, height: 52 };
 const gap = { x: 24, y: 10 };
 const corners = {
@@ -44,6 +47,39 @@ function textWidth(value, size, bold = false) {
   return units * size * (bold ? 1.06 : 1);
 }
 
+function luminance(color) {
+  const digits = color.length === 4 ? [...color.slice(1)].map((digit) => digit + digit).join('') : color.slice(1);
+  const [r, g, b] = [0, 2, 4].map((at) => parseInt(digits.slice(at, at + 2), 16) / 255).map((part) => part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+// The wanted colour when it can be read on that surface, otherwise black or white, whichever reads better.
+const readable = (surface, wanted) => contrast(wanted, surface) >= 4.5 ? wanted : contrast('#000000', surface) >= contrast('#FFFFFF', surface) ? '#000000' : '#FFFFFF';
+
+// Checks the "colors" of a chart file and fills in the ones it leaves out.
+function palette(given = {}) {
+  const names = ['background', 'ink', 'quiet', 'corner'];
+  if (typeof given !== 'object' || given === null || Array.isArray(given)) throw new Error('Write colors as a list of names and hex values, like { "corner": "#FFDD00" }.');
+  const hex = (name, value) => {
+    if (typeof value !== 'string' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim())) throw new Error(`colors.${name} is ${JSON.stringify(value)}. Write colours as hex, like #FFDD00.`);
+    return value.trim().toUpperCase();
+  };
+  const unknown = Object.keys(given).find((name) => name !== 'groups' && !names.includes(name));
+  if (unknown) throw new Error(`colors has no "${unknown}". The names are: ${names.join(', ')}, groups.`);
+  const set = Object.fromEntries(names.filter((name) => given[name] !== undefined).map((name) => [name, hex(name, given[name])]));
+  if (given.groups !== undefined && (!Array.isArray(given.groups) || given.groups.length > shapes.length)) throw new Error(`Write colors.groups as a list of up to ${shapes.length} hex colours, one per group in the legend.`);
+  const groups = defaultColors.groups.map((color, index) => given.groups?.[index] === undefined ? color : hex(`groups[${index}]`, given.groups[index]));
+  const background = set.background ?? defaultColors.background;
+  const corner = set.corner ?? defaultColors.corner;
+  // Text colours you leave out follow the background, so a dark background alone still gives a chart you can read.
+  const ink = set.ink ?? readable(background, defaultColors.ink);
+  const quiet = set.quiet ?? (contrast(defaultColors.quiet, background) >= 4.5 ? defaultColors.quiet : ink);
+  for (const name of ['ink', 'quiet']) {
+    if (set[name] && contrast(set[name], background) < 3) throw new Error(`colors.${name} (${set[name]}) is too close to the background (${background}) to read. Pick a ${luminance(background) > 0.4 ? 'darker' : 'lighter'} one, or remove colors.${name} and it will follow the background.`);
+  }
+  return { background, ink, quiet, corner, cornerInk: readable(corner, ink), cornerQuiet: readable(corner, quiet), groups };
+}
+
 export function chartSlug(blank) {
   return text(blank).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
@@ -57,6 +93,8 @@ export function newSpec(blank) {
     agents: ['ChatGPT', 'Grok', 'Claude', 'Gemini'],
     method: 'Asked 4 shopping agents for one gift each, 10 runs per agent.',
     handle: '',
+    // No ink or quiet here: left out, the text colours follow the background.
+    colors: { background: defaultColors.background, corner: defaultColors.corner, groups: [...defaultColors.groups] },
     items: [
       { name: 'A safe pick they loved', note: 'short, dry caption', agent: 'ChatGPT', x: 20, y: 80 },
       { name: 'A wild pick that worked', note: 'short, dry caption', agent: 'Grok', x: 75, y: 75 },
@@ -91,8 +129,8 @@ export function validateSpec(spec) {
   const word = spec.groups ? 'group' : 'agent';
   const list = spec.groups ?? spec.agents;
   const agents = Array.isArray(list) ? list.map(text) : [];
-  if (agents.length < 2 || agents.length > markers.length || agents.some((agent) => !agent) || new Set(agents).size !== agents.length) {
-    throw new Error(`List 2 to ${markers.length} different ${word}s.`);
+  if (agents.length < 2 || agents.length > shapes.length || agents.some((agent) => !agent) || new Set(agents).size !== agents.length) {
+    throw new Error(`List 2 to ${shapes.length} different ${word}s.`);
   }
   const long = agents.find((agent) => agent.length > limits.group);
   if (long) throw new Error(`"${long}" is ${long.length} characters. Keep names in the legend to ${limits.group}.`);
@@ -105,6 +143,7 @@ export function validateSpec(spec) {
   if (items.length > limits.maxItems) throw new Error(`This chart has ${items.length} items. Keep it to ${limits.maxItems} so the labels stay readable.`);
   return {
     sample: spec.sample === true, shell: text(spec.shell) || shell, blank, axes, corners: cornerNames, agents, legend, method, handle: text(spec.handle),
+    colors: palette(spec.colors ?? spec.colours),
     items: items.map((item, index) => {
       const name = text(item?.name);
       const note = text(item?.note);
@@ -126,7 +165,8 @@ export function validateSpec(spec) {
 export function layoutItems(spec) {
   const placed = [];
   for (const item of spec.items) {
-    const corner = corners[`${item.y > 50 ? 'top' : 'bottom'}${item.x > 50 ? 'Right' : 'Left'}`];
+    const cornerName = `${item.y > 50 ? 'top' : 'bottom'}${item.x > 50 ? 'Right' : 'Left'}`;
+    const corner = corners[cornerName];
     const w = Math.ceil(itemSize.marker + Math.max(textWidth(item.name, itemSize.name, true), textWidth(item.note, itemSize.note)));
     const h = itemSize.height;
     const wantX = plot.left + item.x / 100 * (plot.right - plot.left) - w / 2;
@@ -141,14 +181,14 @@ export function layoutItems(spec) {
       }
     }
     if (!best) throw new Error(`The ${corner.label} corner is too crowded. Move or remove an item there, or shorten its text.`);
-    placed.push({ ...item, x: best.x, y: best.y, w, h });
+    placed.push({ ...item, x: best.x, y: best.y, w, h, corner: cornerName });
   }
   return placed;
 }
 
-function marker(agentIndex, cx, cy, radius = 10) {
-  const [fill, shape] = markers[agentIndex];
-  const ring = `fill="${fill}" stroke="#FFFFFF" stroke-width="2"`;
+function marker(colors, agentIndex, cx, cy, radius = 10) {
+  const shape = shapes[agentIndex];
+  const ring = `fill="${colors.groups[agentIndex]}" stroke="${colors.background}" stroke-width="2"`;
   if (shape === 'circle') return `<circle cx="${cx}" cy="${cy}" r="${radius}" ${ring}/>`;
   if (shape === 'square') return `<rect x="${cx - radius + 1}" y="${cy - radius + 1}" width="${radius * 2 - 2}" height="${radius * 2 - 2}" ${ring}/>`;
   if (shape === 'triangle') return `<path d="M${cx} ${cy - radius - 1}L${cx + radius + 1} ${cy + radius - 1}H${cx - radius - 1}Z" ${ring}/>`;
@@ -158,6 +198,7 @@ function marker(agentIndex, cx, cy, radius = 10) {
 export function renderChart(input) {
   const spec = validateSpec(input);
   const items = layoutItems(spec);
+  const { background, ink, quiet, corner: sticker, cornerInk, cornerQuiet } = spec.colors;
   const legendLeft = 1330;
   // The headline must never run into the legend, whatever font the machine has. Size it from a
   // rough width, then pin any line that comes close to the limit to exactly the room available.
@@ -172,22 +213,22 @@ export function renderChart(input) {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${body}">`,
     `<title>${escape(`${spec.shell} ${spec.blank}`)}</title>`,
-    `<rect width="${width}" height="${height}" fill="#FFFFFF"/>`,
+    `<rect width="${width}" height="${height}" fill="${background}"/>`,
     `<rect x="${centerX}" y="${centerY}" width="${right - centerX}" height="${bottom - centerY}" fill="${sticker}"/>`,
     spec.sample ? `<text x="${centerX}" y="${centerY + 70}" text-anchor="middle" font-size="230" font-weight="800" fill="${ink}" fill-opacity="0.08" transform="rotate(-16 ${centerX} ${centerY})">Sample data</text>` : '',
     `<g font-family="${display}" font-weight="800" font-size="${titleSize}" fill="${ink}">`,
     `${titleLine(spec.shell, 132)}${titleLine(spec.blank, 132 + Math.round(titleSize * 0.96))}</g>`,
     label(spec.legend, legendLeft, 78, 'start', 22, 500, quiet),
-    ...spec.agents.map((agent, index) => `<g>${marker(index, legendLeft + 12, 112 + index * 40)}${label(agent, legendLeft + 36, 121 + index * 40, 'start', 26, 600)}</g>`),
+    ...spec.agents.map((agent, index) => `<g>${marker(spec.colors, index, legendLeft + 12, 112 + index * 40)}${label(agent, legendLeft + 36, 121 + index * 40, 'start', 26, 600)}</g>`),
     `<path d="M${left} ${centerY}H${right}M${centerX} ${top}V${bottom}" stroke="${ink}" stroke-width="3"/>`,
     `<path d="M${left - 2} ${centerY}l18 -10v20ZM${right + 2} ${centerY}l-18 -10v20ZM${centerX} ${top - 2}l-10 18h20ZM${centerX} ${bottom + 2}l-10 -18h20Z" fill="${ink}"/>`,
     label(spec.axes.left, left + 28, centerY - 18, 'start'), label(spec.axes.right, right - 28, centerY - 18, 'end'),
     label(spec.axes.top, centerX, top - 16, 'middle'), label(spec.axes.bottom, centerX, bottom + 42, 'middle'),
     label(spec.corners.topLeft, left, top + 26, 'start', 22, 500, quiet), label(spec.corners.topRight, right, top + 26, 'end', 22, 500, quiet),
-    label(spec.corners.bottomLeft, left, bottom - 20, 'start', 22, 500, quiet), label(spec.corners.bottomRight, right - 22, bottom - 22, 'end', 34, 800),
-    ...items.map((item) => `<g class="item">${marker(spec.agents.indexOf(item.agent), item.x + 11, item.y + 15)}`
-      + label(item.name, item.x + itemSize.marker, item.y + 23, 'start', itemSize.name, 600)
-      + (item.note ? label(item.note, item.x + itemSize.marker, item.y + 47, 'start', itemSize.note, 400, quiet) : '') + '</g>'),
+    label(spec.corners.bottomLeft, left, bottom - 20, 'start', 22, 500, quiet), label(spec.corners.bottomRight, right - 22, bottom - 22, 'end', 34, 800, cornerInk),
+    ...items.map((item) => `<g class="item">${marker(spec.colors, spec.agents.indexOf(item.agent), item.x + 11, item.y + 15)}`
+      + label(item.name, item.x + itemSize.marker, item.y + 23, 'start', itemSize.name, 600, item.corner === 'bottomRight' ? cornerInk : ink)
+      + (item.note ? label(item.note, item.x + itemSize.marker, item.y + 47, 'start', itemSize.note, 400, item.corner === 'bottomRight' ? cornerQuiet : quiet) : '') + '</g>'),
     label([spec.sample ? 'Sample data, not real results.' : '', spec.method].filter(Boolean).join(' '), left, 1345, 'start', 22, 400, quiet),
     spec.handle ? label(spec.handle, right, 1345, 'end', 26, 700) : '',
     '</svg>',

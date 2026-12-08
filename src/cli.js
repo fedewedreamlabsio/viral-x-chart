@@ -35,7 +35,7 @@ async function main() {
       writeFileSync(svgPath, renderChart(spec));
       const png = await savePng(svgPath, pngPath, chartSize.width, chartSize.height);
       console.log(`${file}: ${png ? pngPath : `${svgPath} (no Chrome found, so no PNG. Set CHROME_PATH to a Chrome, Chromium or Edge binary)`}`
-        + (spec.sample === true ? '. Marked as sample data: set "sample" to false once the items are real.' : ''));
+        + (spec.sample === true ? '. Marked as sample data: set "sample" to false once the items are your own.' : ''));
     } catch (error) {
       failed = true;
       console.error(`${file}: ${error.message}`);

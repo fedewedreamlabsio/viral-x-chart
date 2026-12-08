@@ -10,7 +10,8 @@
   "exports": "./src/chart.js",
   "files": [
     "src",
-    "examples"
+    "examples",
+    "AGENTS.md"
   ],
   "engines": {
     "node": ">=20"

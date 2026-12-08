@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { chartSize, chartSlug, layoutItems, newSpec, plot, renderChart, validateSpec } from '../src/chart.js';
+import { chartSize, chartSlug, defaultColors, layoutItems, newSpec, plot, renderChart, validateSpec } from '../src/chart.js';
 import { chromeCandidates, findChrome } from '../src/png.js';
 
 const examples = new URL('../examples/', import.meta.url);
@@ -97,6 +97,36 @@ test('draws the same shell every time and escapes what goes in it', () => {
   assert.match(renderChart({ ...chart, blank: 'your mother-in-law, under $50' }), /textLength="1180" lengthAdjust="spacingAndGlyphs">your mother-in-law, under \$50</);
   assert.ok(!svg.includes('Sample data'));
   assert.ok(renderChart({ ...chart, sample: true }).includes('Sample data'));
+});
+
+test('takes your own colours, keeps the text readable on them, and says what is wrong with a bad one', () => {
+  const { ink, quiet, ...shown } = defaultColors;
+  assert.deepEqual(newSpec('your boss').colors, shown, 'a fresh chart file lists the colours, and leaves the text colours to follow the background');
+  assert.equal(validateSpec({ ...newSpec('your boss'), colors: { ...shown, background: '#000000' } }).colors.ink, '#FFFFFF', 'so a dark background is a one-word change in a fresh file');
+  const { colors, ...plain } = spec();
+  assert.equal(renderChart(plain), renderChart(spec()), 'a chart file without colors draws in the default colours');
+  assert.equal(renderChart({ ...plain, colours: { corner: '#FF4F8B' } }), renderChart({ ...plain, colors: { corner: '#FF4F8B' } }), 'both spellings work');
+
+  const brand = renderChart(spec({ colors: { background: '#0b1f3a', ink: '#fff', quiet: '#B7C4D6', corner: '#FF4F8B', groups: ['#7CE0C3', '#FFD166'] } }));
+  assert.ok(brand.includes('<rect width="1600" height="1400" fill="#0B1F3A"/>'));
+  assert.ok(brand.includes('fill="#FF4F8B"/>'), 'the corner takes its colour');
+  assert.ok(brand.includes('fill="#7CE0C3" stroke="#0B1F3A"') && brand.includes('fill="#FFD166"'), 'groups take their colours in legend order');
+  assert.ok(brand.includes(`fill="${defaultColors.groups[2]}"`), 'groups you leave out keep the default colour');
+  assert.ok(!brand.includes('#FFDD00') && !brand.includes('fill="#FFFFFF"/>'), 'nothing of the default corner or background is left');
+
+  // A dark background on its own: text you did not set turns light, and text on the yellow corner stays dark.
+  const dark = validateSpec(spec({ colors: { background: '#000000' } })).colors;
+  assert.deepEqual([dark.ink, dark.quiet, dark.cornerInk, dark.cornerQuiet], ['#FFFFFF', '#FFFFFF', '#000000', '#000000']);
+  const light = validateSpec(spec()).colors;
+  assert.deepEqual([light.cornerInk, light.cornerQuiet], [light.ink, light.quiet]);
+  assert.equal(validateSpec(spec({ colors: { corner: '#111111' } })).colors.cornerInk, '#FFFFFF', 'a dark corner gets light text');
+
+  assert.throws(() => validateSpec(spec({ colors: { corner: 'yellow' } })), /colors\.corner is "yellow"\. Write colours as hex, like #FFDD00\./);
+  assert.throws(() => validateSpec(spec({ colors: { accent: '#FF0000' } })), /colors has no "accent"\. The names are: background, ink, quiet, corner, groups\./);
+  assert.throws(() => validateSpec(spec({ colors: { background: '#000', ink: '#222' } })), /colors\.ink \(#222\) is too close to the background \(#000\) to read\. Pick a lighter one, or remove colors\.ink and it will follow the background\./);
+  assert.throws(() => validateSpec(spec({ colors: { groups: '#FF0000' } })), /colors\.groups as a list of up to 4 hex colours/);
+  assert.throws(() => validateSpec(spec({ colors: { groups: ['red'] } })), /colors\.groups\[0\] is "red"/);
+  assert.throws(() => validateSpec(spec({ colors: '#000' })), /Write colors as a list of names and hex values/);
 });
 
 test('every example in the repo draws', () => {

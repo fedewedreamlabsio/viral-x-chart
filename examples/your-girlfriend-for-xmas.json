@@ -1,0 +1,51 @@
+{
+  "sample": false,
+  "shell": "What AI buys",
+  "blank": "your girlfriend for Xmas",
+  "axes": {
+    "left": "Safe",
+    "right": "Unhinged",
+    "top": "She’ll think you listened",
+    "bottom": "She’ll know AI picked it"
+  },
+  "corners": {
+    "topLeft": "Keeper",
+    "topRight": "Bold, but it worked",
+    "bottomLeft": "Fine. It’s fine.",
+    "bottomRight": "Sleeping on the couch"
+  },
+  "agents": ["ChatGPT", "Grok", "Claude", "Gemini"],
+  "method": "Made-up picks, for the joke. One Christmas gift under $100.",
+  "handle": "@federicojan_",
+  "items": [
+    { "name": "A vacuum cleaner", "note": "best-in-class suction", "agent": "Grok", "x": 88, "y": 12 },
+    { "name": "Gym membership", "note": "12 months, non-refundable", "agent": "ChatGPT", "x": 70, "y": 30 },
+    { "name": "Anti-aging cream", "note": "she’s 27", "agent": "Gemini", "x": 90, "y": 36 },
+    { "name": "A bathroom scale", "note": "smart, with an app", "agent": "Grok", "x": 78, "y": 20 },
+    { "name": "Air fryer", "note": "9-in-1", "agent": "Claude", "x": 60, "y": 18 },
+    { "name": "Self-help book", "note": "on communication", "agent": "Gemini", "x": 64, "y": 40 },
+    { "name": "Protein powder, 5 kg", "note": "vanilla", "agent": "Grok", "x": 84, "y": 27 },
+    { "name": "Your favourite game", "note": "two-player, technically", "agent": "ChatGPT", "x": 62, "y": 9 },
+
+    { "name": "The necklace she saved", "note": "in March, apparently", "agent": "Claude", "x": 14, "y": 90 },
+    { "name": "Concert tickets", "note": "her band, not yours", "agent": "ChatGPT", "x": 36, "y": 84 },
+    { "name": "A film camera", "note": "she mentioned it once", "agent": "Claude", "x": 22, "y": 72 },
+    { "name": "That one perfume", "note": "the bottle was empty", "agent": "Gemini", "x": 40, "y": 66 },
+    { "name": "Ceramics class for two", "note": "you’re going too", "agent": "ChatGPT", "x": 12, "y": 60 },
+    { "name": "A framed photo", "note": "from before the dog", "agent": "Gemini", "x": 30, "y": 57 },
+
+    { "name": "A weekend in Lisbon", "note": "her passport was in the drawer", "agent": "Claude", "x": 62, "y": 90 },
+    { "name": "A kitten", "note": "the lease says no", "agent": "Grok", "x": 90, "y": 82 },
+    { "name": "Her childhood toy", "note": "found on eBay, 17 bids", "agent": "ChatGPT", "x": 70, "y": 72 },
+    { "name": "Matching tattoos", "note": "voucher, non-transferable", "agent": "Grok", "x": 88, "y": 62 },
+    { "name": "A pizza oven", "note": "technically for her", "agent": "Gemini", "x": 60, "y": 58 },
+
+    { "name": "A scented candle", "note": "the national default", "agent": "ChatGPT", "x": 10, "y": 40 },
+    { "name": "Fuzzy socks", "note": "pack of five", "agent": "Gemini", "x": 30, "y": 36 },
+    { "name": "A gift card", "note": "to a store she likes, probably", "agent": "ChatGPT", "x": 16, "y": 26 },
+    { "name": "Bath bomb set", "note": "4.6 stars, 12,000 reviews", "agent": "Claude", "x": 38, "y": 24 },
+    { "name": "A jewelry box", "note": "for jewelry you didn’t buy", "agent": "Gemini", "x": 12, "y": 13 },
+    { "name": "Silk pillowcase", "note": "frequently bought together", "agent": "Claude", "x": 36, "y": 11 },
+    { "name": "A grey scarf", "note": "grey, to be safe", "agent": "Grok", "x": 24, "y": 44 }
+  ]
+}

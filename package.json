@@ -1,0 +1,31 @@
+{
+  "name": "corner-chart",
+  "version": "0.1.0",
+  "description": "One JSON file in, one meme chart out. Two axes, four corners, one yellow corner. No dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "corner-chart": "src/cli.js"
+  },
+  "exports": "./src/chart.js",
+  "files": [
+    "src",
+    "examples"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "chart": "node src/cli.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "chart",
+    "meme",
+    "quadrant",
+    "svg",
+    "x",
+    "twitter",
+    "ai-agents"
+  ]
+}

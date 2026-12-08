@@ -1,0 +1,38 @@
+{
+  "sample": false,
+  "shell": "Where to eat",
+  "blank": "on a first date",
+  "legend": "Price",
+  "axes": {
+    "left": "Quiet",
+    "right": "Loud",
+    "top": "There’s a second date",
+    "bottom": "You never hear back"
+  },
+  "corners": {
+    "topLeft": "You can hear each other",
+    "topRight": "Chaos, but fun",
+    "bottomLeft": "A job interview",
+    "bottomRight": "Blocked by dessert"
+  },
+  "groups": ["Cheap", "Fair", "Ouch"],
+  "method": "Made-up scores, for the joke.",
+  "handle": "",
+  "items": [
+    { "name": "Sushi counter", "note": "you both face the chef", "group": "Ouch", "x": 20, "y": 84 },
+    { "name": "Wine bar", "note": "small plates, long evening", "group": "Fair", "x": 34, "y": 70 },
+    { "name": "Coffee and a walk", "note": "an exit after 40 minutes", "group": "Cheap", "x": 12, "y": 62 },
+
+    { "name": "Night market", "note": "eat standing, keep moving", "group": "Cheap", "x": 70, "y": 86 },
+    { "name": "Taco truck", "note": "salsa down your shirt", "group": "Cheap", "x": 86, "y": 68 },
+    { "name": "Korean barbecue", "note": "a shared task helps", "group": "Fair", "x": 62, "y": 64 },
+
+    { "name": "Hotel restaurant", "note": "white tablecloth, no pulse", "group": "Ouch", "x": 14, "y": 34 },
+    { "name": "Your flat", "note": "too soon", "group": "Cheap", "x": 30, "y": 20 },
+    { "name": "Tasting menu", "note": "14 courses, 4 hours", "group": "Ouch", "x": 22, "y": 10 },
+
+    { "name": "Sports bar", "note": "on match night", "group": "Fair", "x": 88, "y": 30 },
+    { "name": "All-you-can-eat buffet", "note": "you went back four times", "group": "Cheap", "x": 66, "y": 22 },
+    { "name": "Karaoke dinner", "note": "you chose a ballad", "group": "Fair", "x": 80, "y": 12 }
+  ]
+}

@@ -1,11 +1,11 @@
 {
-  "name": "corner-chart",
+  "name": "viral-x-chart",
   "version": "0.1.0",
   "description": "One JSON file in, one meme chart out. Two axes, four corners, one yellow corner. No dependencies.",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "corner-chart": "src/cli.js"
+    "viral-x-chart": "src/cli.js"
   },
   "exports": "./src/chart.js",
   "files": [

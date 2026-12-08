@@ -1,4 +1,4 @@
-# corner-chart
+# viral-x-chart
 
 One JSON file in, one meme chart out.
 
@@ -21,11 +21,11 @@ That is hard to do by hand, because every new chart means an afternoon of nudgin
 You need Node 20 or newer. There is nothing to install.
 
 ```bash
-git clone https://github.com/fedewedreamlabsio/corner-chart.git
+git clone https://github.com/fedewedreamlabsio/viral-x-chart.git
 ```
 
 ```bash
-cd corner-chart
+cd viral-x-chart
 ```
 
 ```bash
@@ -45,7 +45,7 @@ A fresh chart carries a large "Sample data" mark. Set `"sample": false` once the
 Paste this into Claude Code, Codex, Cursor or any agent that can run commands:
 
 ```text
-Clone https://github.com/fedewedreamlabsio/corner-chart and read AGENTS.md in it.
+Clone https://github.com/fedewedreamlabsio/viral-x-chart and read AGENTS.md in it.
 Then make me a corner chart: "What AI buys your boss under $50".
 My handle is @you. Ask me for anything you cannot know, and show me the PNG when it is done.
 ```
